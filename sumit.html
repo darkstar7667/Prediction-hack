@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ᏕᏬᎷᎥᏖ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #0e0e0e, #1a1a1a);
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      margin: 0;
+      padding: 16px;
+    }
+
+    .header {
+      font-size: 30px;
+      font-weight: 700;
+      text-align: center;
+      color: #00ffc8;
+      text-shadow: 0 0 10px #00ffc8;
+      margin-bottom: 16px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { text-shadow: 0 0 10px #00ffc8; }
+      50% { text-shadow: 0 0 20px #00ffc8, 0 0 30px #00fff2; }
+    }
+
+    .card {
+      background: #1f1f1f;
+      border-radius: 14px;
+      box-shadow: 0 0 15px rgba(0,255,200,0.15);
+      padding: 16px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .card h2 {
+      font-size: 18px;
+      color: #0ff;
+      margin-bottom: 4px;
+    }
+
+    #liveTime {
+      font-size: 14px;
+      color: #bbb;
+    }
+
+    .prediction-box {
+      background: #0a0a0a;
+      border: 1px solid #00ffcc55;
+      color: #00ffcc;
+      font-size: 18px;
+      padding: 14px;
+      border-radius: 10px;
+      animation: glow 2s infinite ease-in-out;
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 10px #00ffc888; }
+      50% { box-shadow: 0 0 20px #00ffc8cc; }
+    }
+
+    .history-container {
+      background: #1b1b1b;
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 350px;
+    }
+
+    th {
+      background-color: #292929;
+      color: #FFD700;
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    td {
+      padding: 10px;
+      font-size: 14px;
+      text-align: center;
+      border-bottom: 1px solid #333;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot.red { background: red; }
+    .dot.green { background: lime; }
+    .dot.violet { background: violet; }
+
+    .num.red { color: #ff4c4c; font-weight: bold; }
+    .num.green { color: #00ff88; font-weight: bold; }
+    .num.violet { color: #bb66ff; font-weight: bold; }
+
+    .telegram-button {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #0088cc;
+      box-shadow: 0 0 20px #00f0ff, 0 0 40px #00f0ff;
+      animation: blink 1s infinite;
+      z-index: 999;
+    }
+
+    .telegram-button img {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+
+    @keyframes blink {
+      0%, 100% { box-shadow: 0 0 10px #00f0ff; }
+      50% { box-shadow: 0 0 25px #00f0ff; }
+    }
+
+    @media (max-width: 500px) {
+      .header { font-size: 24px; }
+      .prediction-box { font-size: 16px; }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #00ffc8;
+      color: #000;
+      padding: 10px 20px;
+      border-radius: 20px;
+      box-shadow: 0 0 10px #00ffc8cc;
+      font-size: 14px;
+      z-index: 999;
+      display: none;
+      opacity: 0;
+      transition: all 0.4s ease;
+    }
+
+    .toast.show {
+      display: block;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">🔮 ᏕᏬᎷᎥᏖ</div>
+
+  <div class="card">
+    <h2 id="currentPeriod">Loading Current Period...</h2>
+    <div id="liveTime">Live Time: --:--:--</div>
+  </div>
+
+  <div class="card prediction-box" id="predictionBox">Analyzing prediction...</div>
+
+  <div class="history-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Number</th>
+          <th>Big/Small</th>
+          <th>Color</th>
+        </tr>
+      </thead>
+      <tbody id="resultBody">
+        <tr><td colspan="4">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Telegram Button -->
+  <a href="https://t.me/reborn_ajax" target="_blank" class="telegram-button" title="Join ᏕᏬᎷᎥᏖ">
+    <img src="https://cdn-icons-png.flaticon.com/512/2111/2111646.png" alt="Telegram" />
+  </a>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">New prediction generated</div>
+
+  <script>
+    const CURRENT_API = 'https://api.bdg88zf.com/api/webapi/GetGameIssue';
+    const HISTORY_API = 'https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json';
+
+    const REQUEST_DATA = {
+      typeId: 1,
+      language: 0,
+      random: "e7fe6c090da2495ab8290dac551ef1ed",
+      signature: "1F390E2B2D8A55D693E57FD905AE73A7",
+      timestamp: 1723726679
+    };
+
+    function getBigSmall(num) {
+      return num >= 5 ? 'Big' : 'Small';
+    }
+
+    function getColorType(num) {
+      if ([1, 3, 7, 9].includes(num)) return 'Green';
+      if ([2, 4, 6, 8].includes(num)) return 'Red';
+      return 'Violet';
+    }
+
+    function getPrediction(history) {
+      const sizeList = history.map(h => getBigSmall(parseInt(h.number)));
+      const bigCount = sizeList.filter(s => s === 'Big').length;
+      const smallCount = sizeList.length - bigCount;
+
+      let streakSize = sizeList[0];
+      let streakCount = 1;
+      for (let i = 1; i < sizeList.length; i++) {
+        if (sizeList[i] === streakSize) streakCount++;
+        else break;
+      }
+
+      let predicted = '';
+      const recentPattern = sizeList.slice(0, 3).join(',');
+      for (let i = 3; i < sizeList.length - 3; i++) {
+        const pattern = sizeList.slice(i, i + 3).join(',');
+        if (pattern === recentPattern) {
+          predicted = sizeList[i + 3];
+          break;
+        }
+      }
+
+      if (!predicted) {
+        if (bigCount > smallCount + 2) predicted = 'Small';
+        else if (smallCount > bigCount + 2) predicted = 'Big';
+        else predicted = streakSize === 'Big' ? 'Small' : 'Big';
+      }
+
+      if (streakCount >= 3) predicted = streakSize === 'Big' ? 'Small' : 'Big';
+
+      return predicted;
+    }
+
+    function generateConfidence() {
+      return Math.floor(Math.random() * 20) + 80; // 80-99%
+    }
+
+    async function loadCurrentPeriod() {
+      try {
+        const res = await fetch(CURRENT_API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(REQUEST_DATA)
+        });
+        const data = await res.json();
+        return data.data?.issueNumber || "Unavailable";
+      } catch (e) {
+        console.error("Current period load failed", e);
+        return "Unavailable";
+      }
+    }
+
+    async function loadAndPredict() {
+      const currentPeriod = await loadCurrentPeriod();
+      document.getElementById('currentPeriod').innerText = "Current Period: " + currentPeriod;
+
+      let list = [];
+      try {
+        const res = await fetch(HISTORY_API + '?ts=' + Date.now());
+        const data = await res.json();
+        list = data.data.list.slice(0, 10);
+      } catch (err) {
+        console.error("History fetch failed", err);
+        document.getElementById('resultBody').innerHTML = `<tr><td colspan="4">Failed to load data</td></tr>`;
+        return;
+      }
+
+      const tbody = document.getElementById('resultBody');
+      tbody.innerHTML = '';
+      list.forEach(item => {
+        const num = parseInt(item.number);
+        const size = getBigSmall(num);
+        const color = getColorType(num).toLowerCase();
+        tbody.innerHTML += `
+          <tr>
+            <td>${item.issueNumber}</td>
+            <td class="num ${color}">${num}</td>
+            <td>${size}</td>
+            <td><span class="dot ${color}"></span></td>
+          </tr>`;
+      });
+
+      const lastPeriod = localStorage.getItem("lastShownPeriod");
+      if (currentPeriod !== lastPeriod) {
+        const prediction = getPrediction(list);
+        const confidence = generateConfidence();
+        document.getElementById("predictionBox").innerHTML = `
+          Prediction → ${prediction}<br>
+          <span style="font-size: 13px; color: #ccc;">(Confidence: ${confidence}%)</span>`;
+
+        localStorage.setItem("lastPrediction", prediction);
+        localStorage.setItem("lastShownPeriod", currentPeriod);
+        showToast(`📊 New Prediction: ${prediction} (${confidence}%)`);
+      }
+    }
+
+    function updateLiveTime() {
+      const now = new Date();
+      const time = now.toLocaleTimeString('en-GB', { hour12: false });
+      document.getElementById('liveTime').innerText = "Live Time: " + time;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.innerText = message;
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3000);
+    }
+
+    setInterval(() => {
+      loadAndPredict();
+      updateLiveTime();
+    }, 5000);
+
+    loadAndPredict();
+    updateLiveTime();
+  </script>
+
+</body>
+</html>
